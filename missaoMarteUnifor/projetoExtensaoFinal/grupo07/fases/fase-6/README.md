@@ -3,8 +3,9 @@
 O Missão Marte agora tem um **módulo Android** (APK) e um **servidor pronto para ser publicado** (Docker, `/api/saude`, variáveis de ambiente). As regras do jogo não mudaram: o mesmo `core` roda no desktop e no celular.
 
 - **Toque**: botões virtuais (setas, Embarcar, Som, Abortar) com multitoque e repetição ao segurar; no desktop, `-Dmissaomarte.toque=true` simula o celular.
-- **Digitação nativa**: tocar nos campos de login abre o teclado do aparelho (senha com teclado de senha).
+- **Digitação nativa**: tocar nos campos de login ou no campo de nome do piloto em Nova missão abre o teclado do aparelho (senha com teclado de senha).
 - **Tela Servidor** (menu, opção 6): endereço, porta e HTTPS, com validação, **Testar conexão**, **Salvar** e **Restaurar padrão**. Trocar de servidor encerra a sessão.
+- **Fim da missão**: resultado e ações visíveis em desktop e toque; **Voltar ao menu** está sempre disponível e **Abrir ranking** aparece na vitória. Se o envio ao servidor falhar, há também **Reenviar**.
 - **Voltar do Android** e botões de controle (A embarca, B aborta).
 
 ## Estrutura
@@ -34,9 +35,12 @@ fase-6/
 ```powershell
 cd fase-6\servidor
 .\gradlew.bat test
+$env:SERVIDOR_ENDERECO = "0.0.0.0"
 .\gradlew.bat bootRun --console=plain
 # conferir:  curl http://localhost:8080/api/saude   ->   {"status":"ok"}
 ```
+
+Por padrão, o servidor escuta apenas em `127.0.0.1`. Para acessá-lo de um celular na rede local, defina `SERVIDOR_ENDERECO=0.0.0.0` antes de iniciar. Use somente uma rede confiável e permita a porta 8080 apenas no perfil privado do firewall; não exponha este servidor de desenvolvimento diretamente à internet. No celular, use o IPv4 atual do PC (consulte `ipconfig`) e teste `http://<IP-ATUAL-DO-PC>:8080/api/saude`.
 
 **Cliente no desktop**
 
@@ -54,12 +58,12 @@ Propriedades do desktop: `missaomarte.servidor` (servidor **padrão**; o salvo n
 
 ```powershell
 cd fase-6\cliente
-.\gradlew.bat :android:assembleDebug "-PservidorPadrao=http://192.168.0.10:8080"
+.\gradlew.bat :android:assembleDebug
 # saída: android\build\outputs\apk\debug\android-debug.apk
 adb install -r android\build\outputs\apk\debug\android-debug.apk
 ```
 
-Emulador: o servidor da máquina anfitriã é `http://10.0.2.2:8080`. O APK **debug** aceita HTTP (rede local); o **release** só aceita HTTPS.
+No celular físico, configure o IPv4 atual do PC e a porta 8080 na Tela Servidor. Não use `localhost` no telefone. Emulador: o servidor da máquina anfitriã é `http://10.0.2.2:8080`. O APK **debug** aceita HTTP (rede local); o **release** só aceita HTTPS. `-PservidorPadrao` é opcional; não fixe no README o IP variável de uma máquina.
 
 ## Controles
 
@@ -73,8 +77,12 @@ Emulador: o servidor da máquina anfitriã é `http://10.0.2.2:8080`. O APK **de
 
 Tela Servidor: `Tab`/setas trocam de campo, `F2` HTTPS, `F3` testar, `F4` restaurar padrão, `Enter` salva, `Esc` volta.
 
+Ao fim da missão, clique/toque em **Voltar ao menu** ou, na vitória, em **Abrir ranking**. No campo de nome da tela Nova missão, toque para abrir o teclado nativo do celular; no desktop, digite pelo teclado físico.
+
 ## Testes
 
 Novos nesta fase: `ConfiguracaoDoServidorTest`, `EnderecoDoServidorTest`, `ControlesDeToqueTest`, `FormularioDoServidorTest`, ampliações em `FormularioDeLoginTest`, `TecladoParaAcaoTest`, `JsonDoServidorTest`, e `SaudeApiTest` no servidor.
+
+Na validação manual, confira também as ações visíveis após vitória e derrota em desktop/celular e a abertura do teclado ao tocar no nome do piloto.
 
 Veja no [tutorial](docs/tutorial.md) o que foi executado de fato e o que ainda precisa ser conferido no seu computador e no celular.

@@ -90,7 +90,7 @@ public final class HudRenderer {
 
     private void desenharFim(GameSession sessao, String aviso, String instrucao) {
         boolean venceu = sessao.estado() == EstadoPartida.VITORIA;
-        painel(62, 200, 420, 180);
+        painel(62, 120, 420, 260);
         batch.begin();
         texto(venceu ? "VITÓRIA! Missão concluída!" : "FIM DE JOGO... a missão falhou", 90, 355, Paleta.DESTAQUE);
         texto("Pontos: " + sessao.pontuacao() + "   Tempo: " + formatarTempo(sessao.duracaoSegundos()),
@@ -99,7 +99,7 @@ public final class HudRenderer {
             fonte.setColor(Paleta.DESTAQUE);
             fonte.draw(batch, aviso, 90, 272, 370, Align.left, true);
         }
-        texto(instrucao, 90, 230, Paleta.TEXTO);
+        texto(instrucao, 90, 210, Paleta.TEXTO);
         batch.end();
     }
 

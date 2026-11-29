@@ -19,7 +19,7 @@ public final class FileRankingRepository implements RankingRepository {
             "\\{\\s*\"piloto\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*,\\s*"
                     + "\"pontuacao\"\\s*:\\s*(-?\\d+)\\s*,\\s*"
                     + "\"dificuldade\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*,\\s*"
-                    + "\"concluidaEm\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*}");
+                    + "\"concluidaEm\"\\s*:\\s*\"((?:\\\\.|[^\"\\\\])*)\"\\s*\\}");
     private final Path arquivo;
 
     public FileRankingRepository(Path arquivo) {

@@ -215,6 +215,7 @@ final class PartidaScreen extends TelaBase {
         boolean terminou = terminou();
         if (terminou && !resultadoTratado) {
             resultadoTratado = true;
+            montarBotoesDoFim();
             if (jogo.logado()) {
                 enviarResultado();
             } else if (sessao.estado() == EstadoPartida.VITORIA) {
@@ -245,15 +246,28 @@ final class PartidaScreen extends TelaBase {
         });
     }
 
-    /** Modo toque: no fim da partida, "Continuar" (e "Reenviar" se o envio falhou) substituem Enter e R. */
+    /** Ações clicáveis no fim da partida, tanto no desktop quanto no modo toque. */
     private void montarBotoesDoFim() {
         botoes.clear();
-        if (!jogo.toque() || !terminou()) {
+        if (!terminou()) {
             return;
         }
-        botoes.add(new Botao("Continuar", 90, 208, 150, 40, () -> teclaNoFim(Input.Keys.ENTER)));
-        if (envio == Envio.FALHOU) {
-            botoes.add(new Botao("Reenviar", 250, 208, 150, 40, () -> teclaNoFim(Input.Keys.R)));
+        boolean mostrarRanking = sessao.estado() == EstadoPartida.VITORIA && envio != Envio.ENVIANDO;
+        boolean mostrarReenvio = envio == Envio.FALHOU;
+        int quantidade = 1 + (mostrarRanking ? 1 : 0) + (mostrarReenvio ? 1 : 0);
+        float largura = quantidade == 3 ? 124 : quantidade == 2 ? 155 : 170;
+        float intervalo = 8;
+        float x = 272 - (quantidade * largura + (quantidade - 1) * intervalo) / 2;
+        float y = 136;
+
+        botoes.add(new Botao("Voltar ao menu", x, y, largura, 42, jogo::abrirMenu));
+        x += largura + intervalo;
+        if (mostrarRanking) {
+            botoes.add(new Botao("Abrir ranking", x, y, largura, 42, () -> teclaNoFim(Input.Keys.ENTER)));
+            x += largura + intervalo;
+        }
+        if (mostrarReenvio) {
+            botoes.add(new Botao("Reenviar", x, y, largura, 42, () -> teclaNoFim(Input.Keys.R)));
         }
     }
 
@@ -274,16 +288,15 @@ final class PartidaScreen extends TelaBase {
     }
 
     private String instrucaoDoFim() {
-        if (jogo.toque()) {
-            return ""; // os botões "Continuar" e "Reenviar" ocupam o lugar do texto
-        }
         if (envio == Envio.ENVIANDO) {
-            return "Aguarde...";
+            return "Resultado em envio; você pode voltar ao menu.";
         }
         if (envio == Envio.FALHOU) {
-            return sessao.estado() == EstadoPartida.VITORIA ? "R reenvia | Enter abre o ranking" : "R reenvia | Enter volta ao menu";
+            return "Resultado não enviado. Tente novamente ou volte ao menu.";
         }
-        return sessao.estado() == EstadoPartida.VITORIA ? "Enter abre o ranking" : "Enter volta ao menu";
+        return sessao.estado() == EstadoPartida.VITORIA
+                ? "Escolha Abrir ranking ou Voltar ao menu."
+                : "Volte ao menu para iniciar outra missão.";
     }
 
     /** Traduz eventos em sons e efeitos. A decisão de que algo aconteceu já veio da sessão. */
@@ -346,12 +359,10 @@ final class PartidaScreen extends TelaBase {
         aplicarProjecao();
 
         hud.desenhar(sessao, vidasIniciais, mensagem, jogo.audio().mudo(), avisoDoEnvio, instrucaoDoFim());
-        if (jogo.toque()) {
-            if (terminou()) {
-                desenharBotoes();
-            } else {
-                desenharControles();
-            }
+        if (terminou()) {
+            desenharBotoes();
+        } else if (jogo.toque()) {
+            desenharControles();
         }
     }
 

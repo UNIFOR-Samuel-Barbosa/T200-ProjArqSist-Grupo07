@@ -2,6 +2,7 @@ package br.edu.unifor.missaomarte.gdx;
 
 import br.edu.unifor.missaomarte.domain.Dificuldade;
 import br.edu.unifor.missaomarte.gdx.recursos.Som;
+import com.badlogic.gdx.Gdx;
 import com.badlogic.gdx.Input;
 import com.badlogic.gdx.InputAdapter;
 import com.badlogic.gdx.InputProcessor;
@@ -9,6 +10,7 @@ import com.badlogic.gdx.InputProcessor;
 final class NovaPartidaScreen extends TelaBase {
     private final StringBuilder nome = new StringBuilder();
     private Dificuldade dificuldade = Dificuldade.MEDIO;
+    private boolean tecladoNomeAberto;
 
     NovaPartidaScreen(MissaoMarteGame jogo) {
         super(jogo);
@@ -17,6 +19,9 @@ final class NovaPartidaScreen extends TelaBase {
         botoes.add(new Botao("F3  Difícil", 472, 300, 132, 46, () -> escolher(Dificuldade.DIFICIL)));
         botoes.add(new Botao("Enter  Decolar!", 300, 214, 200, 50, this::decolar));
         botoes.add(new Botao("Esc  Voltar", 330, 154, 140, 42, jogo::abrirMenu));
+        if (!jogo.logado()) {
+            areas.add(new Botao("", 320, 402, 300, 36, this::abrirTecladoNome));
+        }
     }
 
     /** Convidado digita o nome (a letra M faz parte dele); logado usa o nome da conta e pode usar M. */
@@ -30,6 +35,35 @@ final class NovaPartidaScreen extends TelaBase {
             return jogo.sessao().nome();
         }
         return nome.length() == 0 ? "Piloto" : nome.toString();
+    }
+
+    private void abrirTecladoNome() {
+        if (!jogo.toque() || jogo.logado() || tecladoNomeAberto) {
+            return;
+        }
+        tecladoNomeAberto = true;
+        Gdx.input.getTextInput(new Input.TextInputListener() {
+            @Override
+            public void input(String texto) {
+                Gdx.app.postRunnable(() -> {
+                    tecladoNomeAberto = false;
+                    if (jogo.getScreen() == NovaPartidaScreen.this) {
+                        nome.setLength(0);
+                        for (int indice = 0; indice < texto.length() && nome.length() < 24; indice++) {
+                            char caractere = texto.charAt(indice);
+                            if (!Character.isISOControl(caractere)) {
+                                nome.append(caractere);
+                            }
+                        }
+                    }
+                });
+            }
+
+            @Override
+            public void canceled() {
+                Gdx.app.postRunnable(() -> tecladoNomeAberto = false);
+            }
+        }, "Nome do piloto", nome.toString(), "Até 24 caracteres", Input.OnscreenKeyboardType.Default);
     }
 
     /** A dificuldade escolhida fica em menta, como uma opção marcada. */
@@ -88,6 +122,9 @@ final class NovaPartidaScreen extends TelaBase {
     public void render(float delta) {
         iniciarDesenho(delta);
         painel(170, 120, 460, 380);
+        if (!jogo.logado()) {
+            painel(320, 402, 300, 36);
+        }
         jogo.batch().begin();
         texto("NOVA MISSÃO", 350, 470, Paleta.DESTAQUE);
         texto("Nome do piloto:", 210, 425, Paleta.TEXTO);
@@ -95,6 +132,9 @@ final class NovaPartidaScreen extends TelaBase {
             texto(jogo.sessao().nome() + "  (sua conta)", 330, 425, Paleta.DESTAQUE);
         } else {
             texto(nome + (((int) (tempo * 2)) % 2 == 0 ? "_" : ""), 330, 425, Paleta.DESTAQUE);
+            if (jogo.toque()) {
+                texto("Toque no campo para digitar", 330, 395, Paleta.TEXTO);
+            }
         }
         texto("Dificuldade:", 210, 370, Paleta.TEXTO);
         jogo.batch().end();
