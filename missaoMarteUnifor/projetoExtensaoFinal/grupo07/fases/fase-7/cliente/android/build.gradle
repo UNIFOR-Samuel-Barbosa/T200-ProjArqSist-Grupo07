@@ -1,0 +1,105 @@
+// Plugin do Android declarado aqui (e não na raiz) para só ser baixado quando este módulo entra no build,
+// isto é, quando existe Android SDK (ver settings.gradle). Exige Gradle 8.7+ e JDK 17.
+buildscript {
+    repositories {
+        google()
+        mavenCentral()
+    }
+    dependencies {
+        classpath 'com.android.tools.build:gradle:8.6.1'
+    }
+}
+
+apply plugin: 'com.android.application'
+
+// Servidor padrão do APK: -PservidorPadrao=http://192.168.0.10:8080 (ou https://...). O valor entra no código
+// pelo BuildConfig, então é validado aqui: só esquema + host + porta opcional (sem caminho, usuário nem aspas).
+def servidorPadrao = (project.findProperty('servidorPadrao') ?: '').toString().trim()
+if (servidorPadrao != '' && !(servidorPadrao ==~ /^https?:\/\/[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?\/?$/)) {
+    throw new GradleException("servidorPadrao inválido: '${servidorPadrao}'. Use http://host:porta ou https://host:porta.")
+}
+
+configurations {
+    natives
+}
+
+android {
+    namespace 'br.edu.unifor.missaomarte.android'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.edu.unifor.missaomarte.grupo07'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+        buildConfigField 'String', 'SERVIDOR_PADRAO', "\"${servidorPadrao}\""
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    sourceSets {
+        main {
+            // As imagens e os sons ficam em core/assets (convenção do libGDX) e entram no APK.
+            assets.srcDirs = ['../core/assets']
+            // Bibliotecas nativas do libGDX, extraídas por copyAndroidNatives.
+            jniLibs.srcDirs = ['libs']
+        }
+    }
+
+    buildTypes {
+        debug {
+            // HTTP puro só no APK de teste (servidor na rede local); o release exige HTTPS.
+            manifestPlaceholders = [usesCleartextTraffic: 'true']
+        }
+        release {
+            minifyEnabled false
+            manifestPlaceholders = [usesCleartextTraffic: 'false']
+        }
+    }
+}
+
+dependencies {
+    implementation project(':core')
+    implementation "com.badlogicgames.gdx:gdx:$gdxVersion"
+    implementation "com.badlogicgames.gdx:gdx-backend-android:$gdxVersion"
+
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-arm64-v8a"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86"
+    natives "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+}
+
+// Extrai as .so de cada ABI para android/libs/<abi>/ antes de empacotar o APK.
+tasks.register('copyAndroidNatives') {
+    doFirst {
+        def destinos = [
+                'natives-armeabi-v7a.jar': 'armeabi-v7a',
+                'natives-arm64-v8a.jar'  : 'arm64-v8a',
+                'natives-x86.jar'        : 'x86',
+                'natives-x86_64.jar'     : 'x86_64'
+        ]
+        destinos.values().each { file("libs/${it}").mkdirs() }
+        configurations.natives.copy().files.each { jar ->
+            def abi = destinos.find { sufixo, pasta -> jar.name.endsWith(sufixo) }?.value
+            if (abi != null) {
+                copy {
+                    from zipTree(jar)
+                    into file("libs/${abi}")
+                    include '*.so'
+                }
+            }
+        }
+    }
+}
+
+tasks.matching { it.name.contains('merge') && it.name.contains('JniLibFolders') }.configureEach {
+    dependsOn 'copyAndroidNatives'
+}
