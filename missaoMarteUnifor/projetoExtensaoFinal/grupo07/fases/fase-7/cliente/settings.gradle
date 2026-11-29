@@ -1,0 +1,23 @@
+rootProject.name = 'missao-marte-cliente-grupo07'
+
+include 'core', 'lwjgl3'
+
+// O módulo Android só entra no build se houver Android SDK (local.properties com sdk.dir, ou ANDROID_HOME /
+// ANDROID_SDK_ROOT). Sem SDK, o desktop compila e testa normalmente, sem erro e sem exigir nada do Android.
+def sdkDoAndroid = {
+    def local = new File(rootDir, 'local.properties')
+    if (local.exists()) {
+        def propriedades = new Properties()
+        local.withInputStream { propriedades.load(it) }
+        def pasta = propriedades.getProperty('sdk.dir')
+        if (pasta && new File(pasta).isDirectory()) {
+            return true
+        }
+    }
+    [System.getenv('ANDROID_HOME'), System.getenv('ANDROID_SDK_ROOT')].any { it && new File(it).isDirectory() }
+}
+if (sdkDoAndroid()) {
+    include 'android'
+} else {
+    println 'Android SDK não encontrado: módulo android fora do build (desktop segue normal).'
+}

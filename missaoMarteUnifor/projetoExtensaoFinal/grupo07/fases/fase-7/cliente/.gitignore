@@ -1,0 +1,10 @@
+.gradle/
+build/
+out/
+ranking.json
+**/build/
+local.properties
+android/libs/
+*.apk
+*.aab
+.idea/
